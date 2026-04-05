@@ -21,6 +21,8 @@ import (
 	"test-backend-msgr04/internal/testutil"
 )
 
+// Проверка полного E2E-сценария создания брони:
+// администратор создаёт переговорку и расписание, пользователь получает слот и создаёт бронь
 func TestBookingCreationFlow(t *testing.T) {
 	server := newTestServer()
 	defer server.Close()
@@ -34,6 +36,8 @@ func TestBookingCreationFlow(t *testing.T) {
 	createBooking(t, server, userToken, slotID)
 }
 
+// Проверка сценария отмены брони:
+// после создания переговорки, расписания, слота и брони пользователь отменяет бронь
 func TestBookingCancelFlow(t *testing.T) {
 	server := newTestServer()
 	defer server.Close()
