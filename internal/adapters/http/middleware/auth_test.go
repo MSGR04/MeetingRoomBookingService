@@ -15,7 +15,7 @@ type fakeTokenParser struct {
 	err   error
 }
 
-func (p fakeTokenParser) Parse(_ context.Context, token string) (shared.Actor, error) {
+func (p fakeTokenParser) Parse(_ context.Context, _ string) (shared.Actor, error) {
 	if p.err != nil {
 		return shared.Actor{}, p.err
 	}
@@ -25,7 +25,7 @@ func (p fakeTokenParser) Parse(_ context.Context, token string) (shared.Actor, e
 
 func TestAuthMiddleware_RejectsMissingHeader(t *testing.T) {
 	authMiddleware := middleware.NewAuth(fakeTokenParser{})
-	handler := authMiddleware.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := authMiddleware.Require(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 

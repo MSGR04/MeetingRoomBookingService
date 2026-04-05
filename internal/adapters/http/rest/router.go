@@ -5,7 +5,6 @@ import (
 
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
-	_ "test-backend-msgr04/docs"
 	"test-backend-msgr04/internal/adapters/http/middleware"
 )
 

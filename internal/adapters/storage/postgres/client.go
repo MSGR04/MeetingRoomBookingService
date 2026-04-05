@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	// Register the postgres database/sql driver.
 	_ "github.com/lib/pq"
 )
 

@@ -18,7 +18,9 @@ func RunSeed(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() {
+		_ = db.Close()
+	}()
 
 	if err := postgres.Migrate(ctx, db, "migrations"); err != nil {
 		return err

@@ -107,7 +107,9 @@ func (r *RoomRepository) List(ctx context.Context) ([]room.Room, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list rooms: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	var rooms []room.Room
 	for rows.Next() {
@@ -247,7 +249,9 @@ func (r *SlotRepository) ListAvailableByRoomAndDate(ctx context.Context, roomID 
 	if err != nil {
 		return nil, fmt.Errorf("list available slots: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	var slots []slot.Slot
 	for rows.Next() {
@@ -298,7 +302,9 @@ func (g *SlotGenerator) GenerateForRange(ctx context.Context, entity schedule.Sc
 	if err != nil {
 		return fmt.Errorf("begin slot generation tx: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
 	for current := startDate; !current.After(endDate); current = current.AddDate(0, 0, 1) {
 		if !matchesScheduleDay(entity, current) {
@@ -338,7 +344,9 @@ func (r *BookingRepository) Create(ctx context.Context, entity booking.Booking) 
 	if err != nil {
 		return booking.Booking{}, fmt.Errorf("begin booking create tx: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
 	var created booking.Booking
 	err = tx.QueryRowContext(ctx, `
@@ -392,7 +400,9 @@ func (r *BookingRepository) Cancel(ctx context.Context, bookingID string) (booki
 	if err != nil {
 		return booking.Booking{}, fmt.Errorf("begin booking cancel tx: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
 	var entity booking.Booking
 	err = tx.QueryRowContext(ctx, `
@@ -427,7 +437,9 @@ func (r *BookingRepository) ListByUserFuture(ctx context.Context, userID string)
 	if err != nil {
 		return nil, fmt.Errorf("list user future bookings: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	var bookings []booking.Booking
 	for rows.Next() {
@@ -457,7 +469,9 @@ func (r *BookingRepository) ListAll(ctx context.Context, page int, pageSize int)
 	if err != nil {
 		return nil, shared.Pagination{}, fmt.Errorf("list bookings: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	var bookings []booking.Booking
 	for rows.Next() {

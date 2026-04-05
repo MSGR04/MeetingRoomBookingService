@@ -19,17 +19,25 @@ import (
 	"os/signal"
 	"syscall"
 
+	// Register generated Swagger spec.
+	_ "test-backend-msgr04/docs"
 	"test-backend-msgr04/internal/app"
 )
 
 func main() {
+	if err := run(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	cfg := app.MustLoadConfig()
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{}))
 
 	container, err := app.NewContainer(cfg, logger)
 	if err != nil {
 		logger.Error("failed to build container", "error", err)
-		os.Exit(1)
+		return err
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -37,7 +45,8 @@ func main() {
 
 	if err := container.Run(ctx); err != nil {
 		logger.Error("application stopped with error", "error", err)
-		os.Exit(1)
+		return err
 	}
 
+	return nil
 }

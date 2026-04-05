@@ -21,12 +21,12 @@ const (
 )
 
 func Seed(ctx context.Context, db *sql.DB, passwordManager auth.PasswordManager) error {
-	adminHash, err := passwordManager.Hash("admin123")
+	adminHash, err := passwordManager.Hash("admin322")
 	if err != nil {
 		return fmt.Errorf("hash admin password: %w", err)
 	}
 
-	userHash, err := passwordManager.Hash("user123")
+	userHash, err := passwordManager.Hash("user228")
 	if err != nil {
 		return fmt.Errorf("hash user password: %w", err)
 	}
@@ -35,12 +35,14 @@ func Seed(ctx context.Context, db *sql.DB, passwordManager auth.PasswordManager)
 	if err != nil {
 		return fmt.Errorf("begin seed tx: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
-	if err := upsertUser(ctx, tx, seedAdminID, "admin@example.com", adminHash, "admin"); err != nil {
+	if err := upsertUser(ctx, tx, seedAdminID, "admin@aboba.com", adminHash, "admin"); err != nil {
 		return err
 	}
-	if err := upsertUser(ctx, tx, seedUserID, "user@example.com", userHash, "user"); err != nil {
+	if err := upsertUser(ctx, tx, seedUserID, "user@aboba.com", userHash, "user"); err != nil {
 		return err
 	}
 
