@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"test-backend-msgr04/internal/adapters/auth/jwt"
+	"test-backend-msgr04/internal/adapters/auth/password"
 	"test-backend-msgr04/internal/adapters/conference/mock"
 	"test-backend-msgr04/internal/adapters/http/rest"
 	"test-backend-msgr04/internal/adapters/storage/memory"
@@ -67,12 +68,14 @@ func newTestServer() *httptest.Server {
 	slotRepository := memory.NewSlotRepository(store)
 	slotGenerator := memory.NewSlotGenerator(store)
 	bookingRepository := memory.NewBookingRepository(store)
+	userRepository := memory.NewUserRepository(store)
 	tokenService := jwt.NewService("test-secret")
+	passwordService := password.New()
 	conferenceProvider := mock.New()
 
 	handler := rest.NewRouter(rest.Dependencies{
 		TokenParser:     tokenService,
-		AuthService:     auth.NewService(tokenService),
+		AuthService:     auth.NewService(tokenService, userRepository, passwordService),
 		RoomService:     room.NewService(roomRepository),
 		ScheduleService: schedule.NewService(scheduleRepository, roomRepository, slotGenerator, clock),
 		SlotService:     slot.NewService(slotRepository, roomRepository, scheduleRepository, slotGenerator),

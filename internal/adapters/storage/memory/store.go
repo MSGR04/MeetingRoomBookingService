@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
+	"test-backend-msgr04/internal/core/auth"
 	"test-backend-msgr04/internal/core/booking"
 	"test-backend-msgr04/internal/core/room"
 	"test-backend-msgr04/internal/core/schedule"
@@ -21,6 +23,9 @@ type Store struct {
 
 	clock shared.Clock
 
+	users           map[string]auth.User
+	usersByEmail    map[string]string
+	passwords       map[string]string
 	rooms           map[string]room.Room
 	roomOrder       []string
 	schedulesByRoom map[string]schedule.Schedule
@@ -35,6 +40,9 @@ type Store struct {
 func NewStore(clock shared.Clock) *Store {
 	return &Store{
 		clock:           clock,
+		users:           make(map[string]auth.User),
+		usersByEmail:    make(map[string]string),
+		passwords:       make(map[string]string),
 		rooms:           make(map[string]room.Room),
 		schedulesByRoom: make(map[string]schedule.Schedule),
 		slots:           make(map[string]slot.Slot),
@@ -43,6 +51,44 @@ func NewStore(clock shared.Clock) *Store {
 		bookings:        make(map[string]booking.Booking),
 		activeBySlot:    make(map[string]string),
 	}
+}
+
+type UserRepository struct {
+	store *Store
+}
+
+func NewUserRepository(store *Store) *UserRepository {
+	return &UserRepository{store: store}
+}
+
+func (r *UserRepository) Create(_ context.Context, entity auth.User, passwordHash string) (auth.User, error) {
+	r.store.mu.Lock()
+	defer r.store.mu.Unlock()
+
+	email := strings.ToLower(entity.Email)
+	if _, exists := r.store.usersByEmail[email]; exists {
+		return auth.User{}, shared.ErrInvalidInput
+	}
+
+	entity.ID = NewUUID()
+	entity.Email = email
+	entity.CreatedAt = r.store.clock.Now()
+	r.store.users[entity.ID] = entity
+	r.store.usersByEmail[email] = entity.ID
+	r.store.passwords[entity.ID] = passwordHash
+	return entity, nil
+}
+
+func (r *UserRepository) GetByEmail(_ context.Context, email string) (auth.User, string, error) {
+	r.store.mu.RLock()
+	defer r.store.mu.RUnlock()
+
+	userID, ok := r.store.usersByEmail[strings.ToLower(email)]
+	if !ok {
+		return auth.User{}, "", shared.ErrNotFound
+	}
+
+	return r.store.users[userID], r.store.passwords[userID], nil
 }
 
 type RoomRepository struct {
@@ -394,6 +440,7 @@ func NewUUID() string {
 }
 
 var _ room.Repository = (*RoomRepository)(nil)
+var _ auth.UserRepository = (*UserRepository)(nil)
 var _ schedule.Repository = (*ScheduleRepository)(nil)
 var _ slot.Repository = (*SlotRepository)(nil)
 var _ slot.Generator = (*SlotGenerator)(nil)

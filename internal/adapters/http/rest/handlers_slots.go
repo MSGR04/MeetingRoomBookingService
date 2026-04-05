@@ -8,6 +8,20 @@ import (
 	"test-backend-msgr04/internal/core/shared"
 )
 
+// ListAvailableSlots godoc
+// @Summary List available slots
+// @Description Returns available booking slots for a room on the specified UTC date.
+// @Tags slots
+// @Produce json
+// @Security BearerAuth
+// @Param roomId path string true "Room ID"
+// @Param date query string true "UTC date in YYYY-MM-DD format"
+// @Success 200 {object} slotsResponse
+// @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Router /rooms/{roomId}/slots/list [get]
 func (s *Server) ListAvailableSlots(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {

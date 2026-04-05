@@ -1,3 +1,15 @@
+// Room Booking API.
+//
+// @title Room Booking API
+// @version 1.0
+// @description API for booking meeting rooms, schedules, slots, and reservations.
+// @BasePath /
+// @schemes http
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+//
+//go:generate go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g main.go -d .,../../internal -o ../../docs --parseInternal --outputTypes go,json,yaml
 package main
 
 import (

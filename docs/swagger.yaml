@@ -1,0 +1,609 @@
+basePath: /
+definitions:
+  rest.bookingDTO:
+    properties:
+      conferenceLink:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      slotId:
+        type: string
+      status:
+        type: string
+      userId:
+        type: string
+    type: object
+  rest.bookingResponse:
+    properties:
+      booking:
+        $ref: '#/definitions/rest.bookingDTO'
+    type: object
+  rest.bookingsPaginatedResponse:
+    properties:
+      bookings:
+        items:
+          $ref: '#/definitions/rest.bookingDTO'
+        type: array
+      pagination:
+        $ref: '#/definitions/rest.paginationDTO'
+    type: object
+  rest.bookingsResponse:
+    properties:
+      bookings:
+        items:
+          $ref: '#/definitions/rest.bookingDTO'
+        type: array
+    type: object
+  rest.createBookingRequest:
+    properties:
+      createConferenceLink:
+        type: boolean
+      slotId:
+        type: string
+    type: object
+  rest.createRoomRequest:
+    properties:
+      capacity:
+        type: integer
+      description:
+        type: string
+      name:
+        type: string
+    type: object
+  rest.createScheduleRequest:
+    properties:
+      daysOfWeek:
+        items:
+          type: integer
+        type: array
+      endTime:
+        type: string
+      id:
+        type: string
+      roomId:
+        type: string
+      startTime:
+        type: string
+    type: object
+  rest.dummyLoginRequest:
+    properties:
+      role:
+        type: string
+    type: object
+  rest.errorBody:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  rest.errorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/rest.errorBody'
+    type: object
+  rest.infoResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  rest.loginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  rest.paginationDTO:
+    properties:
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
+  rest.registerRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      role:
+        type: string
+    type: object
+  rest.roomDTO:
+    properties:
+      capacity:
+        type: integer
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  rest.roomResponse:
+    properties:
+      room:
+        $ref: '#/definitions/rest.roomDTO'
+    type: object
+  rest.roomsResponse:
+    properties:
+      rooms:
+        items:
+          $ref: '#/definitions/rest.roomDTO'
+        type: array
+    type: object
+  rest.scheduleDTO:
+    properties:
+      daysOfWeek:
+        items:
+          type: integer
+        type: array
+      endTime:
+        type: string
+      id:
+        type: string
+      roomId:
+        type: string
+      startTime:
+        type: string
+    type: object
+  rest.scheduleResponse:
+    properties:
+      schedule:
+        $ref: '#/definitions/rest.scheduleDTO'
+    type: object
+  rest.slotDTO:
+    properties:
+      end:
+        type: string
+      id:
+        type: string
+      roomId:
+        type: string
+      start:
+        type: string
+    type: object
+  rest.slotsResponse:
+    properties:
+      slots:
+        items:
+          $ref: '#/definitions/rest.slotDTO'
+        type: array
+    type: object
+  rest.tokenResponse:
+    properties:
+      token:
+        type: string
+    type: object
+  rest.userDTO:
+    properties:
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      role:
+        type: string
+    type: object
+  rest.userResponse:
+    properties:
+      user:
+        $ref: '#/definitions/rest.userDTO'
+    type: object
+info:
+  contact: {}
+  description: API for booking meeting rooms, schedules, slots, and reservations.
+  title: Room Booking API
+  version: "1.0"
+paths:
+  /:
+    get:
+      description: Returns basic service health status.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.infoResponse'
+      summary: Root health check
+      tags:
+      - health
+  /_info:
+    get:
+      description: Returns basic service health status.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.infoResponse'
+      summary: Service info
+      tags:
+      - health
+  /bookings/{bookingId}/cancel:
+    post:
+      description: Cancels a booking. The operation is idempotent.
+      parameters:
+      - description: Booking ID
+        in: path
+        name: bookingId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.bookingResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel booking
+      tags:
+      - bookings
+  /bookings/create:
+    post:
+      consumes:
+      - application/json
+      description: Creates a booking for the current user and the selected slot.
+      parameters:
+      - description: Booking payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/rest.createBookingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/rest.bookingResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create booking
+      tags:
+      - bookings
+  /bookings/list:
+    get:
+      description: Returns paginated bookings list. Available only to admins.
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.bookingsPaginatedResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List all bookings
+      tags:
+      - bookings
+  /bookings/my:
+    get:
+      description: Returns future bookings of the current user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.bookingsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List my bookings
+      tags:
+      - bookings
+  /dummyLogin:
+    post:
+      consumes:
+      - application/json
+      description: Returns a test JWT for the requested role.
+      parameters:
+      - description: Dummy login payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/rest.dummyLoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.tokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      summary: Issue test JWT
+      tags:
+      - auth
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates a user and returns a JWT access token.
+      parameters:
+      - description: Login payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/rest.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.tokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      summary: Login user
+      tags:
+      - auth
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new user with the specified role and returns its profile.
+      parameters:
+      - description: Registration payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/rest.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/rest.userResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      summary: Register user
+      tags:
+      - auth
+  /rooms/{roomId}/schedule/create:
+    post:
+      consumes:
+      - application/json
+      description: Creates a weekly room schedule and pre-generates slots.
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Schedule payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/rest.createScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/rest.scheduleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create room schedule
+      tags:
+      - schedules
+  /rooms/{roomId}/slots/list:
+    get:
+      description: Returns available booking slots for a room on the specified UTC
+        date.
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: UTC date in YYYY-MM-DD format
+        in: query
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.slotsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List available slots
+      tags:
+      - slots
+  /rooms/create:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new meeting room. Available only to admins.
+      parameters:
+      - description: Room payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/rest.createRoomRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/rest.roomResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create room
+      tags:
+      - rooms
+  /rooms/list:
+    get:
+      description: Returns all meeting rooms.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/rest.roomsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/rest.errorResponse'
+      security:
+      - BearerAuth: []
+      summary: List rooms
+      tags:
+      - rooms
+schemes:
+- http
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

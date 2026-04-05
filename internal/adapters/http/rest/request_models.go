@@ -4,6 +4,17 @@ type dummyLoginRequest struct {
 	Role string `json:"role"`
 }
 
+type registerRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Role     string `json:"role"`
+}
+
+type loginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
 type createRoomRequest struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`

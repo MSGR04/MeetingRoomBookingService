@@ -3,6 +3,9 @@ package rest
 import (
 	"net/http"
 
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+
+	_ "test-backend-msgr04/docs"
 	"test-backend-msgr04/internal/adapters/http/middleware"
 )
 
@@ -21,6 +24,11 @@ func NewRouter(deps Dependencies) http.Handler {
 
 	mux.Handle("GET /", handler.Root())
 	mux.Handle("GET /_info", handler.Info())
+	mux.Handle("GET /swagger/{path...}", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
+	mux.Handle("POST /register", http.HandlerFunc(server.Register))
+	mux.Handle("POST /login", http.HandlerFunc(server.Login))
 	mux.Handle("POST /dummyLogin", http.HandlerFunc(server.DummyLogin))
 	mux.Handle("GET /rooms/list", authMiddleware.Require(http.HandlerFunc(server.ListRooms)))
 	mux.Handle("POST /rooms/create", authMiddleware.Require(http.HandlerFunc(server.CreateRoom)))

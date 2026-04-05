@@ -15,3 +15,14 @@ type User struct {
 type Token struct {
 	Value string
 }
+
+type RegisterInput struct {
+	Email    string
+	Password string
+	Role     shared.Role
+}
+
+type LoginInput struct {
+	Email    string
+	Password string
+}

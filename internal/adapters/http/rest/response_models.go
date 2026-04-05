@@ -8,6 +8,10 @@ type roomResponse struct {
 	Room roomDTO `json:"room"`
 }
 
+type userResponse struct {
+	User userDTO `json:"user"`
+}
+
 type roomsResponse struct {
 	Rooms []roomDTO `json:"rooms"`
 }
@@ -39,6 +43,13 @@ type roomDTO struct {
 	Description string `json:"description,omitempty"`
 	Capacity    *int   `json:"capacity,omitempty"`
 	CreatedAt   string `json:"createdAt,omitempty"`
+}
+
+type userDTO struct {
+	ID        string `json:"id"`
+	Email     string `json:"email"`
+	Role      string `json:"role"`
+	CreatedAt string `json:"createdAt,omitempty"`
 }
 
 type scheduleDTO struct {

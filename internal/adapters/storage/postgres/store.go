@@ -5,16 +5,69 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/lib/pq"
 
+	"test-backend-msgr04/internal/core/auth"
 	"test-backend-msgr04/internal/core/booking"
 	"test-backend-msgr04/internal/core/room"
 	"test-backend-msgr04/internal/core/schedule"
 	"test-backend-msgr04/internal/core/shared"
 	"test-backend-msgr04/internal/core/slot"
 )
+
+type UserRepository struct {
+	db *sql.DB
+}
+
+func NewUserRepository(db *sql.DB) *UserRepository {
+	return &UserRepository{db: db}
+}
+
+func (r *UserRepository) Create(ctx context.Context, entity auth.User, passwordHash string) (auth.User, error) {
+	query := `
+		INSERT INTO users (email, password_hash, role)
+		VALUES ($1, $2, $3)
+		RETURNING id, email, role, created_at
+	`
+
+	var created auth.User
+	err := r.db.QueryRowContext(ctx, query, entity.Email, passwordHash, entity.Role).Scan(
+		&created.ID,
+		&created.Email,
+		&created.Role,
+		&created.CreatedAt,
+	)
+	if isPQCode(err, "23505") {
+		return auth.User{}, shared.ErrInvalidInput
+	}
+	if err != nil {
+		return auth.User{}, fmt.Errorf("create user: %w", err)
+	}
+
+	return created, nil
+}
+
+func (r *UserRepository) GetByEmail(ctx context.Context, email string) (auth.User, string, error) {
+	var entity auth.User
+	var passwordHash string
+	err := r.db.QueryRowContext(ctx, `
+		SELECT id, email, role, created_at, password_hash
+		FROM users
+		WHERE email = $1
+	`, email).Scan(&entity.ID, &entity.Email, &entity.Role, &entity.CreatedAt, &passwordHash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return auth.User{}, "", shared.ErrNotFound
+	}
+	if err != nil {
+		return auth.User{}, "", fmt.Errorf("get user by email: %w", err)
+	}
+
+	return entity, passwordHash, nil
+}
 
 type RoomRepository struct {
 	db *sql.DB
@@ -111,7 +164,7 @@ func (r *ScheduleRepository) Create(ctx context.Context, entity schedule.Schedul
 	`
 
 	var created schedule.Schedule
-	var days pq.Int64Array
+	var rawDays string
 	var startTime time.Time
 	var endTime time.Time
 	err := r.db.QueryRowContext(
@@ -121,7 +174,7 @@ func (r *ScheduleRepository) Create(ctx context.Context, entity schedule.Schedul
 		pq.Array(toInt64Days(entity.DaysOfWeek)),
 		toSQLTime(entity.StartTime),
 		toSQLTime(entity.EndTime),
-	).Scan(&created.ID, &created.RoomID, pq.Array(&days), &startTime, &endTime)
+	).Scan(&created.ID, &created.RoomID, &rawDays, &startTime, &endTime)
 	if isPQCode(err, "23505") {
 		return schedule.Schedule{}, shared.ErrScheduleExists
 	}
@@ -129,7 +182,7 @@ func (r *ScheduleRepository) Create(ctx context.Context, entity schedule.Schedul
 		return schedule.Schedule{}, fmt.Errorf("create schedule: %w", err)
 	}
 
-	created.DaysOfWeek = toDomainDays(days)
+	created.DaysOfWeek = parseDaysArray(rawDays)
 	created.StartTime = fromSQLTime(startTime)
 	created.EndTime = fromSQLTime(endTime)
 	return created, nil
@@ -137,14 +190,14 @@ func (r *ScheduleRepository) Create(ctx context.Context, entity schedule.Schedul
 
 func (r *ScheduleRepository) GetByRoomID(ctx context.Context, roomID string) (schedule.Schedule, error) {
 	var entity schedule.Schedule
-	var days pq.Int64Array
+	var rawDays string
 	var startTime time.Time
 	var endTime time.Time
 	err := r.db.QueryRowContext(ctx, `
 		SELECT id, room_id, days_of_week, start_time, end_time
 		FROM schedules
 		WHERE room_id = $1
-	`, roomID).Scan(&entity.ID, &entity.RoomID, pq.Array(&days), &startTime, &endTime)
+	`, roomID).Scan(&entity.ID, &entity.RoomID, &rawDays, &startTime, &endTime)
 	if errors.Is(err, sql.ErrNoRows) {
 		return schedule.Schedule{}, shared.ErrNotFound
 	}
@@ -152,7 +205,7 @@ func (r *ScheduleRepository) GetByRoomID(ctx context.Context, roomID string) (sc
 		return schedule.Schedule{}, fmt.Errorf("get schedule by room: %w", err)
 	}
 
-	entity.DaysOfWeek = toDomainDays(days)
+	entity.DaysOfWeek = parseDaysArray(rawDays)
 	entity.StartTime = fromSQLTime(startTime)
 	entity.EndTime = fromSQLTime(endTime)
 	return entity, nil
@@ -437,10 +490,21 @@ func toInt64Days(days []schedule.DayOfWeek) []int64 {
 	return result
 }
 
-func toDomainDays(days []int64) []schedule.DayOfWeek {
-	result := make([]schedule.DayOfWeek, 0, len(days))
-	for _, day := range days {
-		result = append(result, schedule.DayOfWeek(day))
+func parseDaysArray(raw string) []schedule.DayOfWeek {
+	trimmed := strings.Trim(strings.TrimSpace(raw), "{}")
+	if trimmed == "" {
+		return []schedule.DayOfWeek{}
+	}
+
+	parts := strings.Split(trimmed, ",")
+	result := make([]schedule.DayOfWeek, 0, len(parts))
+	for _, part := range parts {
+		value, err := strconv.Atoi(strings.TrimSpace(part))
+		if err != nil {
+			continue
+		}
+
+		result = append(result, schedule.DayOfWeek(value))
 	}
 
 	return result
@@ -505,6 +569,7 @@ func isPQCode(err error, code string) bool {
 }
 
 var _ room.Repository = (*RoomRepository)(nil)
+var _ auth.UserRepository = (*UserRepository)(nil)
 var _ schedule.Repository = (*ScheduleRepository)(nil)
 var _ slot.Repository = (*SlotRepository)(nil)
 var _ slot.Generator = (*SlotGenerator)(nil)

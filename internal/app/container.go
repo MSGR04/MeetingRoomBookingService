@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"test-backend-msgr04/internal/adapters/auth/jwt"
+	"test-backend-msgr04/internal/adapters/auth/password"
 	"test-backend-msgr04/internal/adapters/clock/system"
 	"test-backend-msgr04/internal/adapters/conference/mock"
 	"test-backend-msgr04/internal/adapters/http/rest"
@@ -48,10 +49,12 @@ func NewContainer(cfg Config, logger *slog.Logger) (*Container, error) {
 	slotRepository := postgres.NewSlotRepository(db)
 	slotGenerator := postgres.NewSlotGenerator(db)
 	bookingRepository := postgres.NewBookingRepository(db)
+	userRepository := postgres.NewUserRepository(db)
 	tokenService := jwt.NewService(cfg.JWTSecret)
+	passwordService := password.New()
 	conferenceProvider := mock.New()
 
-	authService := auth.NewService(tokenService)
+	authService := auth.NewService(tokenService, userRepository, passwordService)
 	roomService := room.NewService(roomRepository)
 	scheduleService := schedule.NewService(scheduleRepository, roomRepository, slotGenerator, clock)
 	slotService := slot.NewService(slotRepository, roomRepository, scheduleRepository, slotGenerator)
@@ -84,7 +87,6 @@ func (c *Container) Run(ctx context.Context) error {
 
 	go func() {
 		c.logger.Info("starting http server", "addr", c.server.Addr)
-
 		if err := c.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- fmt.Errorf("listen and serve: %w", err)
 			return

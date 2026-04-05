@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"test-backend-msgr04/internal/core/auth"
 	"test-backend-msgr04/internal/core/booking"
 	"test-backend-msgr04/internal/core/room"
 	"test-backend-msgr04/internal/core/schedule"
@@ -17,6 +18,20 @@ func toRoomDTO(entity room.Room) roomDTO {
 		Name:        entity.Name,
 		Description: entity.Description,
 		Capacity:    entity.Capacity,
+	}
+
+	if !entity.CreatedAt.IsZero() {
+		dto.CreatedAt = entity.CreatedAt.UTC().Format(time.RFC3339)
+	}
+
+	return dto
+}
+
+func toUserDTO(entity auth.User) userDTO {
+	dto := userDTO{
+		ID:    entity.ID,
+		Email: entity.Email,
+		Role:  string(entity.Role),
 	}
 
 	if !entity.CreatedAt.IsZero() {

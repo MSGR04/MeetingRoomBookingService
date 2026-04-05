@@ -9,6 +9,21 @@ import (
 	"test-backend-msgr04/internal/core/shared"
 )
 
+// CreateBooking godoc
+// @Summary Create booking
+// @Description Creates a booking for the current user and the selected slot.
+// @Tags bookings
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body createBookingRequest true "Booking payload"
+// @Success 201 {object} bookingResponse
+// @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 409 {object} errorResponse
+// @Router /bookings/create [post]
 func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {
@@ -34,6 +49,19 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, bookingResponse{Booking: toBookingDTO(createdBooking)})
 }
 
+// ListBookings godoc
+// @Summary List all bookings
+// @Description Returns paginated bookings list. Available only to admins.
+// @Tags bookings
+// @Produce json
+// @Security BearerAuth
+// @Param page query int false "Page number"
+// @Param pageSize query int false "Page size"
+// @Success 200 {object} bookingsPaginatedResponse
+// @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Router /bookings/list [get]
 func (s *Server) ListBookings(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {
@@ -64,6 +92,16 @@ func (s *Server) ListBookings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, response)
 }
 
+// ListMyBookings godoc
+// @Summary List my bookings
+// @Description Returns future bookings of the current user.
+// @Tags bookings
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} bookingsResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Router /bookings/my [get]
 func (s *Server) ListMyBookings(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {
@@ -85,6 +123,18 @@ func (s *Server) ListMyBookings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, response)
 }
 
+// CancelBooking godoc
+// @Summary Cancel booking
+// @Description Cancels a booking. The operation is idempotent.
+// @Tags bookings
+// @Produce json
+// @Security BearerAuth
+// @Param bookingId path string true "Booking ID"
+// @Success 200 {object} bookingResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Router /bookings/{bookingId}/cancel [post]
 func (s *Server) CancelBooking(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {

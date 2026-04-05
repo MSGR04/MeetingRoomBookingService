@@ -10,6 +10,22 @@ import (
 	"test-backend-msgr04/internal/core/shared"
 )
 
+// CreateSchedule godoc
+// @Summary Create room schedule
+// @Description Creates a weekly room schedule and pre-generates slots.
+// @Tags schedules
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param roomId path string true "Room ID"
+// @Param request body createScheduleRequest true "Schedule payload"
+// @Success 201 {object} scheduleResponse
+// @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 409 {object} errorResponse
+// @Router /rooms/{roomId}/schedule/create [post]
 func (s *Server) CreateSchedule(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {

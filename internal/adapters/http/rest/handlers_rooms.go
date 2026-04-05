@@ -8,6 +8,16 @@ import (
 	"test-backend-msgr04/internal/core/shared"
 )
 
+// ListRooms godoc
+// @Summary List rooms
+// @Description Returns all meeting rooms.
+// @Tags rooms
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} roomsResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Router /rooms/list [get]
 func (s *Server) ListRooms(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {
@@ -29,6 +39,19 @@ func (s *Server) ListRooms(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, response)
 }
 
+// CreateRoom godoc
+// @Summary Create room
+// @Description Creates a new meeting room. Available only to admins.
+// @Tags rooms
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body createRoomRequest true "Room payload"
+// @Success 201 {object} roomResponse
+// @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Router /rooms/create [post]
 func (s *Server) CreateRoom(w http.ResponseWriter, r *http.Request) {
 	actor, ok := middleware.ActorFromContext(r.Context())
 	if !ok {
